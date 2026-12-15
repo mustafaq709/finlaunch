@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinLaunch — حاسبة التسعير ونقطة التعادل للمستقلين</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #0f766e;
+      --primary-hover: #0d9488;
+      --primary-light: #ccfbf1;
+      --accent: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+      --radius: 16px;
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #1e293b;
+      --surface-alt: #0f172a;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #14b8a6;
+      --primary-hover: #2dd4bf;
+      --primary-light: rgba(20, 184, 166, 0.15);
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background-color 0.25s, color 0.25s;
+      padding-bottom: 40px;
+    }
+
+    /* Header */
+    header {
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 14px 24px;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #0284c7);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.25rem;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .brand span {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    select, input[type="number"], input[type="text"] {
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    select:focus, input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-outline {
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 20px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      background-color: var(--surface);
+      padding: 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 180px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .tab-btn.active {
+      background-color: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Grid Layout */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 24px;
+    }
+
+    @media (max-width: 900px) {
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-subtitle {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .preset-chip {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* KPI Results */
+    .hero-result {
+      background: linear-gradient(135deg, var(--primary), #0369a1);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .hero-result .label {
+      font-size: 0.9rem;
+      opacity: 0.9;
+    }
+
+    .hero-result .amount {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin: 4px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .hero-result .sub {
+      font-size: 0.82rem;
+      opacity: 0.85;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-box {
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .kpi-box .kpi-title {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-box .kpi-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 230px;
+      width: 100%;
+      margin-top: 10px;
+    }
+
+    /* Break-even progress */
+    .progress-container {
+      margin: 20px 0;
+      background-color: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .progress-bar-bg {
+      height: 14px;
+      background-color: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--primary));
+      width: 0%;
+      transition: width 0.35s ease;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* Quote Proposal Box */
+    .quote-paper {
+      background-color: var(--surface-alt);
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .quote-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 16px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .quote-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0;
+    }
+
+    .quote-table th, .quote-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .quote-table th {
+      background-color: var(--surface);
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .quote-total-row td {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--primary);
+      border-top: 2px solid var(--primary);
+    }
+
+    .site-footer {
+      max-width: 1200px;
+      margin: 28px auto 0;
+      padding: 18px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      border-top: 1px solid var(--border);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 24px;
+      background-color: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+      z-index: 999;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    @media print {
+      header, .tabs, .no-print {
+        display: none !important;
+      }
+      body {
+        background: #fff;
+        color: #000;
+      }
+      .card {
+        box-shadow: none;
+        border: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-logo">FL</div>
+        <div>
+          <h1>FinLaunch</h1>
+          <span>حاسبة التسعير ونقطة التعادل للمستقلين</span>
+        </div>
+      </div>
+      <div class="header-controls">
+        <select id="currencySelect" aria-label="اختر العملة">
+          <option value="EGP">جنيه مصري (ج.م)</option>
+          <option value="USD">دولار أمريكي ($)</option>
+          <option value="SAR">ريال سعودي (ر.س)</option>
+        </select>
+        <button class="btn btn-outline" id="themeToggle" title="تبديل المظهر">🌙 الوضع الليلي</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="pricing">1. حاسبة تسعير المشروع وصافي الربح</button>
+      <button class="tab-btn" data-tab="breakeven">2. حاسبة نقطة التعادل الشهرية</button>
+      <button class="tab-btn" data-tab="quote">3. ملخص عرض السعر للعميل</button>
+    </div>
+
+    <!-- TAB 1: Project Pricing Calculator -->
+    <section id="pricing" class="tab-panel active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">بيانات وتكاليف المشروع</div>
+          <p class="card-subtitle">أدخل تقدير الساعات والتكاليف والرسوم لحساب السعر العادل الذي يحمي صافي ربحك.</p>
+
+          <div class="form-grid">
+            <div class="form-group full">
+              <label for="projectName">اسم المشروع أو الخدمة</label>
+              <input type="text" id="projectName" value="تصميم وتطوير موقع تعريفي متكامل" />
+            </div>
+
+            <div class="form-group">
+              <label for="estHours">ساعات العمل المتوقعة</label>
+              <input type="number" id="estHours" min="1" value="25" />
+            </div>
+
+            <div class="form-group">
+              <label for="hourlyRate">سعر ساعتك المستهدف (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="hourlyRate" min="0" value="250" />
+            </div>
+
+            <div class="form-group">
+              <label for="directExpenses">مصاريف مباشرة للمشروع (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="directExpenses" min="0" value="500" />
+              <span class="hint">مثل: اشتراكات، قوالب، إعلانات، أو استعانة بمستقل آخر</span>
+            </div>
+
+            <div class="form-group">
+              <label for="profitMargin">هامش ربح ومخاطر إضافي (%)</label>
+              <input type="number" id="profitMargin" min="0" max="200" value="15" />
+              <span class="hint">لتغطية التعديلات غير المتوقعة ونمو عملك</span>
+            </div>
+
+            <div class="form-group">
+              <label for="platformFee">عمولة منصة العمل الحر / الدفع (%)</label>
+              <input type="number" id="platformFee" min="0" max="50" step="0.5" value="10" />
+              <div class="presets">
+                <span class="preset-chip" data-fee="0">عميل مباشر (0%)</span>
+                <span class="preset-chip" data-fee="10">Upwork (10%)</span>
+                <span class="preset-chip" data-fee="20">مستقل / خمسات (20%)</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="taxRate">مخصص الضرائب والاستقطاعات (%)</label>
+              <input type="number" id="taxRate" min="0" max="50" step="0.5" value="5" />
+              <span class="hint">نسبة تجنبها جانباً للالتزامات الضريبية</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">النتيجة المالية والتسعير المقترح</div>
+          <p class="card-subtitle">يتم استخدام معادلة التغطية العكسية (Gross-Up) حتى لا تقتطع العمولات من صافي دخلك.</p>
+
+          <div class="hero-result">
+            <div class="label">السعر النهائي المقترح تقديمه للعميل</div>
+            <div class="amount" id="finalClientPrice">0</div>
+            <div class="sub">يشمل العمولات والضرائب ويضمن لك صافي الربح المستهدف</div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-title">صافي ربحك الحقيقي (بعد كل الخصومات)</div>
+              <div class="kpi-val" style="color: var(--primary);" id="netTakeHome">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">صافي ربح الساعة الفعلي</div>
+              <div class="kpi-val" id="effectiveHourly">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">قيمة عمولة المنصة</div>
+              <div class="kpi-val" style="color: var(--accent);" id="platformFeeVal">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">مخصص الضرائب والمصاريف</div>
+              <div class="kpi-val" style="color: var(--danger);" id="taxAndExpVal">0</div>
+            </div>
+          </div>
+
+          <div class="chart-wrap">
+            <canvas id="pricingChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Break-Even Calculator -->
+    <section id="breakeven" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">المصاريف الثابتة الشهرية</div>
+          <p class="card-subtitle">احسب الحد الأدنى من المشاريع اللازم تنفيذه شهرياً لتغطية التزاماتك الأساسية قبل تحقيق فائض.</p>
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="livingCost">التزاماتك الشخصية والمعيشية (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="livingCost" min="0" value="12000" />
+            </div>
+
+            <div class="form-group">
+              <label for="toolsCost">اشتراك الإنترنت والبرامج والأدوات (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="toolsCost" min="0" value="1500" />
+            </div>
+
+            <div class="form-group">
+              <label for="marketingCost">ميزانية التسويق والتطوير (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="marketingCost" min="0" value="1000" />
+            </div>
+
+            <div class="form-group">
+              <label for="otherFixedCost">مصاريف ثابتة أخرى (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="otherFixedCost" min="0" value="500" />
+            </div>
+
+            <div class="form-group full">
+              <label for="avgProjectNet">متوسط صافي ربحك من المشروع الواحد (<span class="curr-label">ج.م</span>)</label>
+              <input type="number" id="avgProjectNet" min="1" value="7188" />
+              <span class="hint">يُحدَّث تلقائياً من حاسبة التسعير أو يمكنك تعديله يدوياً</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">تحليل نقطة التعادل (Break-Even Point)</div>
+          <p class="card-subtitle">النقطة التي تتساوى عندها إيراداتك الصافية مع إجمالي مصاريفك الثابتة.</p>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-title">إجمالي التزاماتك الشهرية</div>
+              <div class="kpi-val" id="totalFixedOut">0</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-title">عدد المشاريع لنقطة التعادل</div>
+              <div class="kpi-val" style="color: var(--primary);" id="beProjectsCount">0 مشروع</div>
+            </div>
+          </div>
+
+          <div class="progress-container">
+            <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
+              <span>محاكاة عدد المشاريع المنفذة شهرياً:</span>
+              <span id="simProjectsLabel" style="color:var(--primary);">2 مشاريع</span>
+            </div>
+            <input type="range" id="simProjectsRange" min="0" max="12" value="2" style="margin: 12px 0;" />
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="beProgressBar"></div>
+            </div>
+            <div id="beStatusText" style="font-size:0.9rem; font-weight:700; margin-top:8px;"></div>
+          </div>
+
+          <div class="kpi-box" style="margin-top:16px;">
+            <div class="kpi-title">الإيراد الإجمالي المطلوب فوترة العملاء به شهرياً</div>
+            <div class="kpi-val" id="beGrossRevenue">0</div>
+            <span class="hint">بناءً على نفس نسب العمولات والضرائب في الحاسبة الأولى</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Client Proposal Summary -->
+    <section id="quote" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>ملخص عرض السعر الاحترافي للعميل</span>
+          <div class="no-print" style="display:flex; gap:8px;">
+            <button class="btn btn-outline" id="copyQuoteBtn">📋 نسخ النص</button>
+            <button class="btn btn-primary" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+          </div>
+        </div>
+        <p class="card-subtitle no-print">جاهز للإرسال مباشرة للعميل عبر البريد الإلكتروني أو منصات العمل الحر.</p>
+
+        <div class="quote-paper" id="quoteContent">
+          <div class="quote-header">
+            <div>
+              <h2 style="font-size:1.3rem; font-weight:800; color:var(--primary);">عرض سعر وتفاصيل تنفيذ مشروع</h2>
+              <p style="color:var(--text-muted); font-size:0.9rem;">تاريخ الإصدار: <span id="quoteDate"></span></p>
+            </div>
+            <div style="text-align:left;">
+              <strong style="font-size:1rem;">FinLaunch Proposal</strong>
+              <div style="font-size:0.85rem; color:var(--text-muted);">صالح لمدة 14 يوماً</div>
+            </div>
+          </div>
+
+          <p style="margin-bottom:12px;">تحية طيبة، بناءً على متطلباتكم لتنفيذ <strong id="qProjectName"></strong>، يسعدني تقديم العرض المالي والفني التالي:</p>
+
+          <table class="quote-table">
+            <thead>
+              <tr>
+                <th>البند</th>
+                <th>التفاصيل</th>
+                <th>القيمة</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>نطاق العمل والتنفيذ</td>
+                <td id="qHoursDetail">25 ساعة عمل تقديرية شاملة التخطيط والتنفيذ</td>
+                <td id="qBaseWorkVal">0</td>
+              </tr>
+              <tr>
+                <td>المستلزمات والمصاريف التشغيلية</td>
+                <td>الأدوات والموارد المخصصة للمشروع</td>
+                <td id="qExpVal">0</td>
+              </tr>
+              <tr>
+                <td>الرسوم والضرائب الإدارية</td>
+                <td>رسوم بوابات الدفع / المنصة والضرائب المقررة</td>
+                <td id="qFeesVal">0</td>
+              </tr>
+              <tr class="quote-total-row">
+                <td colspan="2">الإجمالي النهائي المستحق</td>
+                <td id="qTotalVal">0</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="font-size:0.85rem; color:var(--text-muted); margin-top:16px;">
+            <strong>شروط الدفع المقترحة:</strong> 50% دفعة مقدمة عند بدء العمل، و50% عند التسليم النهائي والموافقة.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    المطور مصطفى حسن
+  </footer>
+
+  <div class="toast" id="toast">تم نسخ عرض السعر بنجاح!</div>
+
+  <script>
+    // Currency formatting
+    const currencySymbols = {
+      EGP: 'ج.م',
+      USD: '$',
+      SAR: 'ر.س'
+    };
+
+    let currentCurrency = 'EGP';
+    let pricingChart = null;
+
+    function formatMoney(num) {
+      const rounded = Math.round(num * 100) / 100;
+      const formatted = rounded.toLocaleString('en-US', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+      });
+      return currentCurrency === 'USD'
+        ? `$${formatted}`
+        : `${formatted} ${currencySymbols[currentCurrency]}`;
+    }
+
+    // DOM Elements
+    const inputs = [
+      'projectName', 'estHours', 'hourlyRate', 'directExpenses',
+      'profitMargin', 'platformFee', 'taxRate',
+      'livingCost', 'toolsCost', 'marketingCost', 'otherFixedCost', 'avgProjectNet'
+    ];
+
+    // Tabs Logic
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Platform Fee Presets
+    document.querySelectorAll('.preset-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.getElementById('platformFee').value = chip.dataset.fee;
+        calculateAll();
+      });
+    });
+
+    // Currency Switcher
+    document.getElementById('currencySelect').addEventListener('change', (e) => {
+      currentCurrency = e.target.value;
+      document.querySelectorAll('.curr-label').forEach(el => {
+        el.textContent = currencySymbols[currentCurrency];
+      });
+      calculateAll();
+    });
+
+    // Dark Mode Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      document.body.classList.toggle('dark');
+      const isDark = document.body.classList.contains('dark');
+      themeToggle.textContent = isDark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
+      calculateAll();
+    });
+
+    // Initialize Chart
+    function initChart() {
+      const ctx = document.getElementById('pricingChart').getContext('2d');
+      pricingChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['صافي ربحك الحقيقي', 'عمولة المنصة', 'مخصص الضرائب', 'مصاريف مباشرة'],
+          datasets: [{
+            data: [70, 10, 10, 10],
+            backgroundColor: ['#0f766e', '#f59e0b', '#ef4444', '#3b82f6'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                font: { family: 'Cairo', size: 12, weight: 'bold' },
+                color: '#64748b'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function calculateAll(syncAvgNet = true) {
+      // 1. Project Pricing
+      const projectName = document.getElementById('projectName').value || 'مشروع مستقل';
+      const hours = Math.max(0, parseFloat(document.getElementById('estHours').value) || 0);
+      const rate = Math.max(0, parseFloat(document.getElementById('hourlyRate').value) || 0);
+      const expenses = Math.max(0, parseFloat(document.getElementById('directExpenses').value) || 0);
+      const marginPct = Math.max(0, parseFloat(document.getElementById('profitMargin').value) || 0) / 100;
+      const feePct = Math.min(90, Math.max(0, parseFloat(document.getElementById('platformFee').value) || 0)) / 100;
+      const taxPct = Math.min(90, Math.max(0, parseFloat(document.getElementById('taxRate').value) || 0)) / 100;
+
+      const baseLabor = hours * rate;
+      const targetNetProfit = baseLabor * (1 + marginPct);
+      const totalBeforeDeductions = targetNetProfit + expenses;
+
+      // Gross-up formula so that FinalPrice * (1 - feePct - taxPct) = totalBeforeDeductions
+      const deductionRatio = Math.min(0.95, feePct + taxPct);
+      const finalPrice = totalBeforeDeductions / (1 - deductionRatio);
+
+      const feeAmount = finalPrice * feePct;
+      const taxAmount = finalPrice * taxPct;
+      const effectiveHourly = hours > 0 ? targetNetProfit / hours : 0;
+
+      // Update Pricing UI
+      document.getElementById('finalClientPrice').textContent = formatMoney(finalPrice);
+      document.getElementById('netTakeHome').textContent = formatMoney(targetNetProfit);
+      document.getElementById('effectiveHourly').textContent = `${formatMoney(effectiveHourly)} / ساعة`;
+      document.getElementById('platformFeeVal').textContent = formatMoney(feeAmount);
+      document.getElementById('taxAndExpVal').textContent = formatMoney(taxAmount + expenses);
+
+      // Update Chart
+      if (pricingChart) {
+        const isDark = document.body.classList.contains('dark');
+        pricingChart.options.plugins.legend.labels.color = isDark ? '#cbd5e1' : '#475569';
+        pricingChart.data.datasets[0].data = [
+          Math.round(targetNetProfit),
+          Math.round(feeAmount),
+          Math.round(taxAmount),
+          Math.round(expenses)
+        ];
+        pricingChart.update();
+      }
+
+      // Sync net profit to Break-Even tab if user edited pricing tab
+      if (syncAvgNet && targetNetProfit > 0) {
+        document.getElementById('avgProjectNet').value = Math.round(targetNetProfit);
+      }
+
+      // 2. Break-Even Calculation
+      const living = Math.max(0, parseFloat(document.getElementById('livingCost').value) || 0);
+      const tools = Math.max(0, parseFloat(document.getElementById('toolsCost').value) || 0);
+      const marketing = Math.max(0, parseFloat(document.getElementById('marketingCost').value) || 0);
+      const otherFixed = Math.max(0, parseFloat(document.getElementById('otherFixedCost').value) || 0);
+      const totalFixed = living + tools + marketing + otherFixed;
+
+      const avgNet = Math.max(1, parseFloat(document.getElementById('avgProjectNet').value) || 1);
+      const exactProjectsNeeded = totalFixed / avgNet;
+      const ceilProjects = Math.ceil(exactProjectsNeeded);
+
+      document.getElementById('totalFixedOut').textContent = formatMoney(totalFixed);
+      document.getElementById('beProjectsCount').textContent = `${exactProjectsNeeded.toFixed(1)} مشروع (≈ ${ceilProjects})`;
+
+      const grossMonthlyNeeded = totalFixed / (1 - deductionRatio);
+      document.getElementById('beGrossRevenue').textContent = formatMoney(grossMonthlyNeeded);
+
+      // Simulator Slider
+      const simCount = parseInt(document.getElementById('simProjectsRange').value) || 0;
+      document.getElementById('simProjectsLabel').textContent = `${simCount} ${simCount === 1 ? 'مشروع' : (simCount === 2 ? 'مشروعان' : 'مشاريع')}`;
+      const simNetTotal = simCount * avgNet;
+      const coveragePct = totalFixed > 0 ? Math.min(100, (simNetTotal / totalFixed) * 100) : 100;
+      document.getElementById('beProgressBar').style.width = `${coveragePct}%`;
+
+      const diff = simNetTotal - totalFixed;
+      const statusEl = document.getElementById('beStatusText');
+      if (diff >= 0) {
+        statusEl.style.color = 'var(--primary)';
+        statusEl.textContent = `✅ تجاوزت نقطة التعادل! لديك فائض ربح شهري قدره ${formatMoney(diff)}.`;
+      } else {
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = `⚠️ لم تصل لنقطة التعادل بعد؛ ينقصك ${formatMoney(Math.abs(diff))} لتغطية التزاماتك.`;
+      }
+
+      // 3. Quote Summary Update
+      document.getElementById('qProjectName').textContent = projectName;
+      document.getElementById('qHoursDetail').textContent = `${hours} ساعة عمل تقديرية شاملة التخطيط والتنفيذ`;
+      document.getElementById('qBaseWorkVal').textContent = formatMoney(targetNetProfit);
+      document.getElementById('qExpVal').textContent = formatMoney(expenses);
+      document.getElementById('qFeesVal').textContent = formatMoney(feeAmount + taxAmount);
+      document.getElementById('qTotalVal').textContent = formatMoney(finalPrice);
+    }
+
+    // Event Listeners
+    inputs.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', () => {
+          const isAvgNetEdit = (id === 'avgProjectNet');
+          calculateAll(!isAvgNetEdit);
+        });
+      }
+    });
+
+    document.getElementById('simProjectsRange').addEventListener('input', () => calculateAll(false));
+
+    // Copy Quote to Clipboard
+    document.getElementById('copyQuoteBtn').addEventListener('click', () => {
+      const pName = document.getElementById('qProjectName').textContent;
+      const hoursText = document.getElementById('qHoursDetail').textContent;
+      const totalText = document.getElementById('qTotalVal').textContent;
+
+      const textToCopy = `عرض سعر تنفيذ مشروع: ${pName}
+` +
+        `----------------------------------
+` +
+        `• نطاق العمل: ${hoursText}
+` +
+        `• الإجمالي النهائي الشامل: ${totalText}
+` +
+        `• شروط الدفع: 50% دفعة مقدمة، و50% عند التسليم النهائي.
+`;
+
+      navigator.clipboard.writeText(textToCopy).then(() => {
+        const toast = document.getElementById('toast');
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2500);
+      });
+    });
+
+    // Set Today's Date
+    document.getElementById('quoteDate').textContent = new Date().toLocaleDateString('ar-EG', {
+      year: 'numeric', month: 'long', day: 'numeric'
+    });
+
+    // Boot
+    initChart();
+    calculateAll();
+  </script>
+  <div style="text-align:center; padding:20px; margin-top:24px; color:#000000; font-weight:bold;">مصطفى حسن علي</div>
+</body>
+</html>
